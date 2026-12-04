@@ -35,6 +35,7 @@ const (
 const (
 	oidIPAdEntIfIndex   = "1.3.6.1.2.1.4.20.1.2"
 	oidIPAddressIfIndex = "1.3.6.1.2.1.4.34.1.3"
+	oidIPAddressType    = "1.3.6.1.2.1.4.34.1.4" // 1 unicast, 2 anycast, 3 broadcast
 )
 
 // ENTITY-MIB entPhysicalTable.
@@ -152,7 +153,15 @@ func collectIPs(s session, d *device, ifs map[string]*iface) error {
 		}
 	}
 	if all, err := walkColumn(s, oidIPAddressIfIndex); err == nil {
+		// ipAddressTable also lists broadcast addresses: keep unicast only
+		// (entries without a type column are kept).
+		types, _ := walkColumn(s, oidIPAddressType)
 		for idx, v := range all {
+			if tv, ok := types[idx]; ok {
+				if n, _ := num(tv); n != 1 {
+					continue
+				}
+			}
 			if a, ok := parseInetAddressIndex(idx); ok {
 				n, _ := num(v)
 				addrs[a.String()] = strconv.FormatInt(n, 10)
