@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a new collector, SNMP profile or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Which problem would this solve?
+      description: Describe your situation – what do you want to see in Netventory that the agent does not collect yet?
+    validations: { required: true }
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How could it work? For devices please name vendor, model and the MIBs or protocols involved.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

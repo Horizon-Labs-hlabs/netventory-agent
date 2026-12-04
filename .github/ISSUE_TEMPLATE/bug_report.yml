@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security issues** must not be reported here – use private reporting (see SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Agent version
+      description: Shown on the agents page in Netventory and in the agent's start log line.
+      placeholder: v0.1.0
+    validations: { required: true }
+  - type: input
+    id: server
+    attributes:
+      label: Netventory version
+      placeholder: v0.6.0
+    validations: { required: true }
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Docker amd64, Docker arm64 / Raspberry Pi, Kubernetes, Other]
+    validations: { required: true }
+  - type: dropdown
+    id: collector
+    attributes:
+      label: Affected collector
+      options: [Network scan, SNMP, Registration / polling, Other]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations: { required: true }
+  - type: textarea
+    id: device
+    attributes:
+      label: Device or network details
+      description: For SNMP the device vendor, model and firmware; for scans the target size and network mode.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: Please remove tokens, community strings and other secrets.
+      render: shell
