@@ -1,0 +1,33 @@
+# netventory-agent – example deployment.
+# Create the agent in netventory (Admin → Agents), copy the token into .env:
+#   NV_URL=https://netventory.example.com
+#   NV_TOKEN=nva_...
+# then: docker compose -f docker-compose.example.yml up -d
+services:
+  netventory-agent:
+    image: ghcr.io/horizon-labs-hlabs/netventory-agent:latest
+    container_name: netventory-agent
+    restart: unless-stopped
+    # Host networking: the scanner sees the real LAN, MAC addresses (ARP/NDP
+    # neighbour table) and the source addresses devices expect for SNMP.
+    network_mode: host
+    environment:
+      NV_URL: ${NV_URL:?set NV_URL}
+      NV_TOKEN: ${NV_TOKEN:?set NV_TOKEN}
+      # NV_CA_FILE: /certs/ca.pem   # private CA for netventory (mount below)
+      # NV_NAME: pi-office          # default: host name
+      # NV_LOG_LEVEL: info
+    # volumes:
+    #   - ./ca.pem:/certs/ca.pem:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=1m,mode=1777    # health file for the HEALTHCHECK
+    cap_drop: [ALL]
+    # Optional: ICMP echo via raw socket. Without it the agent uses
+    # unprivileged ping sockets (if net.ipv4.ping_group_range allows) or
+    # falls back to TCP-connect ping.
+    cap_add: [NET_RAW]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 256

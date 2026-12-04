@@ -1,0 +1,6 @@
+version: "2"
+linters:
+  enable: [gosec, bodyclose, errorlint, noctx, misspell, unconvert]
+  settings:
+    gosec:
+      excludes: [G104] # unchecked errors are covered by errcheck

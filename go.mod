@@ -1,0 +1,9 @@
+module github.com/Horizon-Labs-hlabs/netventory-agent
+
+go 1.27
+
+require (
+	github.com/gosnmp/gosnmp v1.47.0
+	golang.org/x/net v0.63.0
+	golang.org/x/sys v0.50.0
+)
