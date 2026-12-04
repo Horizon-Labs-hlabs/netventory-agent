@@ -16,7 +16,7 @@ Multi-arch image (`linux/amd64`, `linux/arm64` – including Raspberry Pi 4/5 wi
 
 ### Schnellstart
 
-1. In Netventory unter **Admin → Agents** einen Agent anlegen und das Token (`nva_…`) kopieren.
+1. In Netventory unter **Datenquellen → Agents** einen Agent anlegen und das Token (`nva_…`) kopieren.
 2. Agent starten:
 
 ```bash
@@ -30,8 +30,8 @@ docker run -d --name netventory-agent --restart unless-stopped \
 
 Alternativ mit Compose: [`docker-compose.example.yml`](docker-compose.example.yml).
 
-3. Der Agent erscheint in Netventory als online. Dort Datenquellen vom Typ **Agent: Netzwerk-Scan** oder
-   **Agent: SNMP** anlegen und dem Agent zuweisen. „Testen" und „Jetzt synchronisieren" laufen als Jobs über den Agent.
+3. Der Agent erscheint in Netventory als online. Dort Datenquellen vom Typ **Netzwerkscan (Agent)** oder
+   **SNMP (Agent)** anlegen und dem Agent zuweisen. „Testen" und „Jetzt synchronisieren" laufen als Jobs über den Agent.
 
 ### Konfiguration (Umgebungsvariablen)
 
@@ -80,7 +80,7 @@ Disk-/RAID-/Volume-Status bei Synology und QNAP. `custom_oids` als JSON
 
 ### Quick start
 
-1. In Netventory, create an agent under **Admin → Agents** and copy its token (`nva_…`).
+1. In Netventory, create an agent under **Data sources → Agents** and copy its token (`nva_…`).
 2. Start the agent:
 
 ```bash
@@ -94,8 +94,8 @@ docker run -d --name netventory-agent --restart unless-stopped \
 
 Or use Compose: [`docker-compose.example.yml`](docker-compose.example.yml).
 
-3. The agent shows up as online in Netventory. Create data sources of kind **Agent: network scan** or
-   **Agent: SNMP** there and assign them to the agent. "Test" and "Sync now" run as jobs on the agent.
+3. The agent shows up as online in Netventory. Create data sources of kind **Network scan (agent)** or
+   **SNMP (agent)** there and assign them to the agent. "Test" and "Sync now" run as jobs on the agent.
 
 ### Configuration (environment)
 
