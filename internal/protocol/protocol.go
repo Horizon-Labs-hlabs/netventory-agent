@@ -5,7 +5,9 @@ package protocol
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
+	"unicode"
 )
 
 // Version is the agent protocol version sent on register.
@@ -111,6 +113,7 @@ type Job struct {
 type PollResponse struct {
 	ConfigVersion string `json:"config_version"`
 	Jobs          []Job  `json:"jobs"`
+	PollInterval  int    `json:"poll_interval,omitempty"`
 }
 
 // Source is one data source the agent executes.
@@ -182,4 +185,10 @@ type JobResult struct {
 	OK    bool        `json:"ok"`
 	Error string      `json:"error"`
 	Test  *TestResult `json:"test"`
+}
+
+// SplitList splits list options (hosts, exclude, ports) that may be separated
+// by commas, semicolons, spaces or newlines.
+func SplitList(s string) []string {
+	return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ';' || unicode.IsSpace(r) })
 }

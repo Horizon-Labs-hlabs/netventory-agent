@@ -2,6 +2,7 @@ package netscan
 
 import (
 	"fmt"
+	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/protocol"
 	"net/netip"
 	"sort"
 	"strconv"
@@ -49,7 +50,7 @@ func expandTargets(targets []string, exclude string) ([]netip.Addr, error) {
 		return nil, fmt.Errorf("no targets configured")
 	}
 	var excl []netip.Prefix
-	for _, e := range strings.Split(exclude, ",") {
+	for _, e := range protocol.SplitList(exclude) {
 		if strings.TrimSpace(e) == "" {
 			continue
 		}
@@ -139,7 +140,7 @@ func parsePorts(s string) ([]int, error) {
 		return nil, nil
 	}
 	set := map[int]struct{}{}
-	for _, part := range strings.Split(s, ",") {
+	for _, part := range protocol.SplitList(s) {
 		part = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(part), "/tcp"))
 		if part == "" {
 			continue

@@ -156,6 +156,9 @@ func (r *Runner) register(ctx context.Context) (*protocol.RegisterResponse, bool
 		}
 		var wait time.Duration
 		switch {
+		case client.IsAgentDisabled(err):
+			wait = client.Backoff{Min: time.Minute, Max: 30 * time.Minute}.Next(attempt)
+			r.log.Warn("this agent is disabled in netventory; enable it under Agents", "retry_in", wait.Round(time.Second))
 		case client.IsUnauthorized(err):
 			wait = client.Backoff{Min: time.Minute, Max: 30 * time.Minute}.Next(attempt)
 			r.log.Error("netventory rejected the agent token (NV_TOKEN); create or rotate the token in netventory under Agents", "status", client.StatusCode(err), "retry_in", wait.Round(time.Second))
@@ -203,6 +206,9 @@ func (r *Runner) pollLoop(ctx context.Context, reg *protocol.RegisterResponse) {
 			continue
 		}
 		failures = 0
+		if p.PollInterval > 0 {
+			interval = min(max(time.Duration(p.PollInterval)*time.Second, r.opt.MinPollInterval), maxPoll)
+		}
 		r.writeHealth(interval)
 
 		r.mu.Lock()
@@ -387,7 +393,7 @@ func (r *Runner) inventory(ctx context.Context, s *source, log *slog.Logger, wai
 		log.Info("inventory done", "records", len(recs), "took", time.Since(started).Round(time.Millisecond).String())
 	}
 	if uerr := r.api.PostResults(r.runCtx, s.src.ID, up); uerr != nil {
-		log.Warn("uploading inventory failed", "err", uerr)
+		logUploadErr(log, "inventory", uerr)
 		return errors.Join(err, uerr)
 	}
 	return err
@@ -423,10 +429,18 @@ func (r *Runner) status(ctx context.Context, s *source, log *slog.Logger, wait b
 		log.Debug("status done", "statuses", len(sts))
 	}
 	if uerr := r.api.PostResults(r.runCtx, s.src.ID, up); uerr != nil {
-		log.Warn("uploading status failed", "err", uerr)
+		logUploadErr(log, "status", uerr)
 		return errors.Join(err, uerr)
 	}
 	return err
+}
+
+func logUploadErr(log *slog.Logger, kind string, err error) {
+	if client.IsSourceDisabled(err) {
+		log.Info("source is disabled in netventory; " + kind + " result discarded")
+		return
+	}
+	log.Warn("uploading "+kind+" failed", "err", err)
 }
 
 // safeRun turns a collector panic into an error so one faulty device cannot

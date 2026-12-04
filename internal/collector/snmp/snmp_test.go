@@ -185,7 +185,7 @@ func TestCustomProfileAndOverrides(t *testing.T) {
 }
 
 func TestOptionValidation(t *testing.T) {
-	good := map[string]string{"hosts": "10.0.0.1, switch.lan"}
+	good := map[string]string{"hosts": "10.0.0.1; switch.lan"}
 	bad := []struct {
 		opts, sec map[string]string
 	}{
@@ -208,7 +208,7 @@ func TestOptionValidation(t *testing.T) {
 			t.Errorf("case %d must be rejected", i)
 		}
 	}
-	c, err := newCollector(protocol.Source{Options: map[string]string{"hosts": "10.0.0.1", "version": "3"}, Targets: []string{"10.1.0.0/30"},
+	c, err := newCollector(protocol.Source{Options: map[string]string{"hosts": "10.0.0.1\n10.0.0.1 ", "version": "3"}, Targets: []string{"10.1.0.0/30"},
 		Secret: map[string]string{"v3_user": "u", "v3_auth_proto": "SHA512", "v3_auth_pass": "longenough", "v3_priv_proto": "AES256", "v3_priv_pass": "longenough"}}, quiet)
 	if err != nil {
 		t.Fatal(err)

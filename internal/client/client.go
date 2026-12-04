@@ -33,8 +33,9 @@ const (
 
 // APIError is a non-2xx answer from the server.
 type APIError struct {
-	Code int
-	Body string
+	Code   int
+	Body   string
+	Reason string // "error" field of a JSON error body, e.g. "running"
 }
 
 func (e *APIError) Error() string {
@@ -53,11 +54,37 @@ func StatusCode(err error) int {
 	return 0
 }
 
-// IsUnauthorized reports a rejected token (401/403).
+// Reason returns the "error" field of a JSON error body, or "".
+func Reason(err error) string {
+	var ae *APIError
+	if errors.As(err, &ae) {
+		return ae.Reason
+	}
+	return ""
+}
+
+// IsUnauthorized reports a rejected token or a disabled agent (401/403).
 func IsUnauthorized(err error) bool { c := StatusCode(err); return c == 401 || c == 403 }
 
-// IsIncompatible reports a protocol mismatch (409/426).
-func IsIncompatible(err error) bool { c := StatusCode(err); return c == 409 || c == 426 }
+// IsAgentDisabled reports 403 {"error":"agent_disabled"}.
+func IsAgentDisabled(err error) bool {
+	return StatusCode(err) == 403 && Reason(err) == "agent_disabled"
+}
+
+// IsBusy reports 409 {"error":"running"}: the server is still storing a run
+// of the same source; the upload should be sent again later.
+func IsBusy(err error) bool { return StatusCode(err) == 409 && Reason(err) == "running" }
+
+// IsSourceDisabled reports 409 {"error":"source_disabled"}.
+func IsSourceDisabled(err error) bool {
+	return StatusCode(err) == 409 && Reason(err) == "source_disabled"
+}
+
+// IsIncompatible reports a protocol mismatch (426, or 409 without a known reason).
+func IsIncompatible(err error) bool {
+	c := StatusCode(err)
+	return c == 426 || (c == 409 && !IsBusy(err) && !IsSourceDisabled(err))
+}
 
 // Retryable reports errors worth retrying (network, 408, 429, 5xx).
 func Retryable(err error) bool {
@@ -68,7 +95,7 @@ func Retryable(err error) bool {
 	if c == 0 {
 		return !errors.Is(err, context.Canceled)
 	}
-	return c == 408 || c == 429 || c >= 500
+	return c == 408 || c == 429 || c >= 500 || IsBusy(err)
 }
 
 type Client struct {
@@ -156,9 +183,9 @@ func (c *Client) PostJobResult(ctx context.Context, jobID string, r protocol.Job
 }
 
 func (c *Client) retry(ctx context.Context, fn func() error) error {
-	b := Backoff{Min: 2 * time.Second, Max: time.Minute}
+	b := Backoff{Min: 2 * time.Second, Max: 2 * time.Minute}
 	var err error
-	for attempt := 0; attempt < 5; attempt++ {
+	for attempt := 0; attempt < 8; attempt++ {
 		if err = fn(); err == nil || !Retryable(err) {
 			return err
 		}
@@ -215,7 +242,14 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) error
 	lr := io.LimitReader(resp.Body, maxResponse+1)
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		b, _ := io.ReadAll(io.LimitReader(lr, 512))
-		return &APIError{Code: resp.StatusCode, Body: sanitize(string(b))}
+		ae := &APIError{Code: resp.StatusCode, Body: sanitize(string(b))}
+		var e struct {
+			Error string `json:"error"`
+		}
+		if json.Unmarshal(b, &e) == nil {
+			ae.Reason = e.Error
+		}
+		return ae
 	}
 	if out == nil {
 		_, _ = io.Copy(io.Discard, lr)

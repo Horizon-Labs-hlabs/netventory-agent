@@ -16,7 +16,7 @@ import (
 )
 
 func TestExpandTargets(t *testing.T) {
-	a, err := expandTargets([]string{"10.0.0.0/30", "10.0.0.8/29", "10.0.0.20"}, "10.0.0.10, 10.0.0.12/31")
+	a, err := expandTargets([]string{"10.0.0.0/30", "10.0.0.8/29", "10.0.0.20"}, "10.0.0.10;\n10.0.0.12/31")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestExpandTargets(t *testing.T) {
 }
 
 func TestParsePorts(t *testing.T) {
-	p, err := parsePorts("443, 22,8000-8002,22")
+	p, err := parsePorts("443; 22\n8000-8002 22")
 	if err != nil || len(p) != 5 || p[0] != 22 || p[4] != 8002 {
 		t.Fatal(p, err)
 	}

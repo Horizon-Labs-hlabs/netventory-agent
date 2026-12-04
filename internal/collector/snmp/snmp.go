@@ -135,7 +135,7 @@ func parseHosts(list string, targets []string) ([]string, error) {
 		}
 		return nil
 	}
-	for _, h := range strings.Split(list, ",") {
+	for _, h := range protocol.SplitList(list) {
 		if err := add(h); err != nil {
 			return nil, err
 		}

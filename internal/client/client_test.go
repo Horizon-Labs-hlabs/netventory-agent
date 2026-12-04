@@ -121,6 +121,37 @@ func TestRetryOn503(t *testing.T) {
 	}
 }
 
+func TestBusyIsRetried(t *testing.T) {
+	n := 0
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		n++
+		if n == 1 {
+			w.WriteHeader(409)
+			_, _ = w.Write([]byte(`{"error":"running"}`))
+			return
+		}
+		w.WriteHeader(204)
+	})
+	if err := c.PostResults(context.Background(), "s", protocol.ResultUpload{Type: "status"}); err != nil || n != 2 {
+		t.Fatal(err, n)
+	}
+	c = newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(409)
+		_, _ = w.Write([]byte(`{"error":"source_disabled"}`))
+	})
+	err := c.PostResults(context.Background(), "s", protocol.ResultUpload{Type: "status"})
+	if !IsSourceDisabled(err) || IsIncompatible(err) || Retryable(err) {
+		t.Fatal(err)
+	}
+	c = newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(403)
+		_, _ = w.Write([]byte(`{"error":"agent_disabled"}`))
+	})
+	if _, err := c.Poll(context.Background()); !IsAgentDisabled(err) || !IsUnauthorized(err) {
+		t.Fatal(err)
+	}
+}
+
 func TestBackoff(t *testing.T) {
 	b := Backoff{Min: time.Second, Max: 10 * time.Second}
 	for i := 0; i < 20; i++ {
