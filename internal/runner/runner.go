@@ -77,8 +77,10 @@ type Runner struct {
 	opt       Options
 	sem       chan struct{}
 
-	mu        sync.Mutex
-	sources   map[string]*source
+	mu      sync.Mutex
+	sources map[string]*source
+	// invalid holds why a configured source could not be set up (for jobs).
+	invalid   map[string]string
 	jobs      map[string]time.Time // in flight (zero time) or finished at
 	cfgVer    string
 	cfgSeen   bool
@@ -257,6 +259,7 @@ func sourceHash(s protocol.Source) [32]byte {
 func (r *Runner) apply(ctx context.Context, cfg *protocol.ConfigResponse) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	r.invalid = map[string]string{}
 	seen := map[string]bool{}
 	for _, src := range cfg.Sources {
 		if src.ID == "" || seen[src.ID] {
@@ -280,6 +283,7 @@ func (r *Runner) apply(ctx context.Context, cfg *protocol.ConfigResponse) {
 		coll, err := f(src, log)
 		if err != nil {
 			log.Error("invalid source configuration", "err", err)
+			r.invalid[src.ID] = "invalid configuration: " + err.Error()
 			r.goUpload(src.ID, protocol.ResultUpload{Type: protocol.ResultInventory, StartedAt: time.Now().UTC(), FinishedAt: time.Now().UTC(), Error: "invalid configuration: " + err.Error()})
 			continue
 		}
@@ -377,12 +381,27 @@ func (r *Runner) inventory(ctx context.Context, s *source, log *slog.Logger, wai
 	defer r.release()
 	started := time.Now().UTC()
 	cctx, cancel := context.WithTimeout(ctx, r.opt.InventoryTimeout)
-	recs, err := safeRun(func() ([]protocol.Record, error) { return s.coll.Inventory(cctx) })
+	var extras collector.Extras
+	recs, err := safeRun(func() ([]protocol.Record, error) {
+		if ec, ok := s.coll.(collector.ExtrasCollector); ok {
+			var recs []protocol.Record
+			var err error
+			recs, extras, err = ec.InventoryWithExtras(cctx)
+			return recs, err
+		}
+		return s.coll.Inventory(cctx)
+	})
 	cancel()
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	up := protocol.ResultUpload{Type: protocol.ResultInventory, StartedAt: started, FinishedAt: time.Now().UTC(), Records: recs}
+	if err == nil {
+		up.DNS, up.Vulns, up.VulnsError = extras.DNS, extras.Vulns, extras.VulnsError
+		if extras.VulnsError != "" {
+			log.Warn("vulnerabilities could not be fetched", "err", extras.VulnsError)
+		}
+	}
 	if up.Records == nil {
 		up.Records = []protocol.Record{}
 	}
@@ -510,6 +529,13 @@ func (r *Runner) runJob(ctx context.Context, j protocol.Job) protocol.JobResult 
 	}
 	log := r.log.With("job", j.ID, "type", j.Type, "source_id", j.ConnectorID)
 	if s == nil {
+		r.mu.Lock()
+		reason := r.invalid[j.ConnectorID]
+		r.mu.Unlock()
+		if reason != "" {
+			log.Warn("job for a source that could not be set up", "err", reason)
+			return protocol.JobResult{Error: reason}
+		}
 		log.Warn("job for unknown source")
 		return protocol.JobResult{Error: "source is not configured on this agent or has an unsupported kind"}
 	}

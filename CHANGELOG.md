@@ -6,12 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.2.0] – 2026-12-05
+
 ### Added
+- HTTP sources: the agent fetches Proxmox VE, vCenter, Checkmk, Wazuh, Rancher (incl. Velero) and Pi-hole sources
+  assigned to it in Netventory, with the same connector code as the server (module
+  `github.com/Horizon-Labs-hlabs/netventory/connector`). Inventory uploads carry DNS records and vulnerabilities.
+  Registers with the capabilities `netscan`, `snmp` and `http`; needs Netventory ≥ 0.8.0 for HTTP sources.
+- `NV_HTTP_ALLOW` (optional): limits which systems HTTP sources may contact (host names, `*.domain`, IPs, CIDRs),
+  checked when a source is loaded and on every connection after the agent's own DNS resolution.
 - Community files: changelog, contributing guide, code of conduct, issue and pull request templates.
 
 ### Changed
 - README is English-only, like the main repository.
 - README points to netventory-vulnscan for vulnerability scans.
+- Still works with Netventory 0.6.0 and later for network scan and SNMP (verified against 0.6.3).
 
 ## [0.1.0] – 2026-12-04
 
@@ -29,5 +38,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Hardened multi-arch image (`linux/amd64`, `linux/arm64`): distroless, non-root, read-only, all capabilities
   dropped (optional `NET_RAW`), signed with cosign, SBOM and provenance.
 
-[Unreleased]: https://github.com/Horizon-Labs-hlabs/netventory-agent/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Horizon-Labs-hlabs/netventory-agent/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Horizon-Labs-hlabs/netventory-agent/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Horizon-Labs-hlabs/netventory-agent/releases/tag/v0.1.0

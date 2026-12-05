@@ -1,8 +1,8 @@
 # netventory-agent
 
 Data collection agent for [Netventory](https://github.com/Horizon-Labs-hlabs/netventory): it runs inside
-networks that Netventory cannot reach directly, discovers hosts and polls devices over SNMP, and pushes the
-results to Netventory over HTTPS. The agent only needs **`NV_URL`** and **`NV_TOKEN`** – data sources,
+networks that Netventory cannot reach directly, discovers hosts, polls devices over SNMP, fetches the HTTP
+sources (Proxmox, vCenter, Checkmk, Wazuh, Rancher, Pi-hole) and pushes the results to Netventory over HTTPS. The agent only needs **`NV_URL`** and **`NV_TOKEN`** – data sources,
 scan targets, credentials and intervals are configured centrally in Netventory and fetched by the agent.
 
 Multi-arch image (`linux/amd64`, `linux/arm64` – including Raspberry Pi 4/5 with a 64-bit OS):
@@ -28,7 +28,9 @@ docker run -d --name netventory-agent --restart unless-stopped \
 Or use Compose: [`docker-compose.example.yml`](docker-compose.example.yml).
 
 3. The agent shows up as online in Netventory. Create data sources of kind **Network scan (agent)** or
-   **SNMP (agent)** there and assign them to the agent. "Test" and "Sync now" run as jobs on the agent.
+   **SNMP (agent)** there and assign them to the agent. HTTP sources (Proxmox, vCenter, Checkmk, Wazuh,
+   Rancher, Pi-hole) can also be assigned to an agent under **Fetched by**. "Test" and "Sync now" run as jobs
+   on the agent.
 
 ## Configuration (environment)
 
@@ -40,6 +42,7 @@ Or use Compose: [`docker-compose.example.yml`](docker-compose.example.yml).
 | `NV_INSECURE_TLS` | `true` disables certificate verification (not recommended, logged as a warning) |
 | `NV_LOG_LEVEL` | `debug`, `info` (default), `warn`, `error` |
 | `NV_NAME` | display name in Netventory (default: host name) |
+| `NV_HTTP_ALLOW` | Optional. Limits which systems the agent may contact for HTTP sources: host names (`pve.lab.local`), domains (`*.lab.local`, subdomains only), IPs or CIDRs, comma-separated, at most 256 entries. Unset means no limit. |
 
 ## Capabilities and networking
 
@@ -70,6 +73,25 @@ ENTITY-MIB (model/serial), LLDP neighbours as `connected_to` relations, VLANs/po
 vendor/version for firewalls (Fortinet, Sophos, Palo Alto, Juniper, Cisco, pfSense/OPNsense), disk/RAID/volume
 health for Synology and QNAP. `custom_oids` as JSON `[{"name":"x","oid":"1.3.6…","mode":"get|walk"}]`
 become attributes.
+
+**HTTP sources (`proxmox`, `vcenter`, `checkmk`, `wazuh`, `rancher`, `pihole`)** – the same code as the server
+(Go module `github.com/Horizon-Labs-hlabs/netventory/connector`). The agent delivers assets, status, DNS
+records (Pi-hole) and vulnerabilities reported by Wazuh and Rancher/Trivy. Without an agent the server fetches
+the source directly; with an agent it also reaches systems in networks the server cannot see. Netventory hands
+the agent the credentials of these sources; the agent keeps them in memory only and never logs them.
+
+`NV_HTTP_ALLOW` is the local boundary only the operator sets: even a compromised server then cannot point the
+agent and those credentials at other systems in the network. A base URL outside it is refused when the source
+is loaded; host names not allowed by name must resolve to an IP inside one of the CIDRs on every connection
+(the agent resolves them itself and connects only to the checked IP). Redirects are never followed. A refused
+test or sync shows `outside NV_HTTP_ALLOW` in Netventory.
+
+```bash
+-e NV_HTTP_ALLOW='pve.lab.local,*.mgmt.lab.local,10.20.0.0/24'
+```
+
+Requires Netventory 0.8.0 or later. Netventory does not offer older agents without the `http` capability for
+HTTP sources.
 
 ## Development
 

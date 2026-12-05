@@ -16,6 +16,7 @@ import (
 
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/client"
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/collector"
+	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/collector/httpsrc"
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/collector/netscan"
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/collector/snmp"
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/config"
@@ -56,7 +57,9 @@ Environment:
   NV_INSECURE_TLS  true disables certificate verification (not recommended)
   NV_LOG_LEVEL     debug | info | warn | error (default info)
   NV_NAME          agent name shown in netventory (default: hostname)
-  NV_HEALTH_FILE   health file path (default /tmp/netventory-agent.health)`)
+  NV_HEALTH_FILE   health file path (default /tmp/netventory-agent.health)
+  NV_HTTP_ALLOW    optional limit for HTTP sources: host names, *.domain, IPs,
+                   CIDRs, comma-separated (default: no limit)`)
 }
 
 func healthcheck() int {
@@ -78,7 +81,8 @@ func run() int {
 		return 2
 	}
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
-	log.Info("starting netventory-agent", "version", version, "go", runtime.Version(), "arch", runtime.GOARCH, "url", cfg.URL.String(), "name", cfg.Name)
+	log.Info("starting netventory-agent", "version", version, "go", runtime.Version(), "arch", runtime.GOARCH, "url", cfg.URL.String(), "name", cfg.Name,
+		"http_allow", cfg.HTTPAllow.String())
 	for _, w := range cfg.Warnings() {
 		log.Warn(w)
 	}
@@ -89,17 +93,22 @@ func run() int {
 	}
 	hostname, _ := os.Hostname()
 	reg := protocol.RegisterRequest{
-		Name:     cfg.Name,
-		Hostname: hostname,
-		Version:  version,
-		Arch:     runtime.GOARCH,
-		OS:       runtime.GOOS,
-		IPs:      localIPs(),
-		Protocol: protocol.Version,
+		Name:         cfg.Name,
+		Hostname:     hostname,
+		Version:      version,
+		Arch:         runtime.GOARCH,
+		OS:           runtime.GOOS,
+		IPs:          localIPs(),
+		Protocol:     protocol.Version,
+		Capabilities: protocol.Capabilities,
 	}
 	factories := map[string]collector.Factory{
 		protocol.KindNetscan: netscan.New,
 		protocol.KindSNMP:    snmp.New,
+	}
+	httpSources := httpsrc.Factory(cfg.HTTPAllow)
+	for _, k := range protocol.HTTPKinds {
+		factories[k] = httpSources
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()

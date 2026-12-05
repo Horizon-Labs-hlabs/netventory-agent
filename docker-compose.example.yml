@@ -17,6 +17,9 @@ services:
       # NV_CA_FILE: /certs/ca.pem   # private CA for netventory (mount below)
       # NV_NAME: pi-office          # default: host name
       # NV_LOG_LEVEL: info
+      # Limit which systems HTTP sources (Proxmox, vCenter, Checkmk, Wazuh,
+      # Rancher, Pi-hole) may contact: host names, *.domain, IPs, CIDRs.
+      # NV_HTTP_ALLOW: pve.lab.local,*.mgmt.lab.local,10.20.0.0/24
     # volumes:
     #   - ./ca.pem:/certs/ca.pem:ro
     read_only: true
