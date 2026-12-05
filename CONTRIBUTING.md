@@ -32,13 +32,17 @@ docker buildx build --platform linux/amd64,linux/arm64 .
 | `internal/protocol` | wire types shared with Netventory (`/api/agent/v1`) |
 | `internal/collector/netscan` | ping, port scan, neighbour table, OUI lookup |
 | `internal/collector/snmp` | SNMP v2c/v3 and device profiles |
+| `internal/collector/httpsrc` | HTTP sources (Proxmox, vCenter, Checkmk, Wazuh, Rancher, Pi-hole) via the shared `connector` module |
+| `internal/httpallow` | the local limit `NV_HTTP_ALLOW` for HTTP sources |
 | `internal/config`, `internal/health` | environment parsing, healthcheck |
 | `tools/ouigen` | generator for the embedded IEEE OUI table |
 
 ## Guidelines
 
-- **Read-only towards devices.** Collectors may observe (ping, connect, SNMP get/walk) but never change anything –
-  no SNMP set, no logins, no exploits.
+- **Read-only towards devices.** Collectors may observe (ping, connect, SNMP get/walk, read-only API calls) but never
+  change anything – no SNMP set, no write API calls, no exploits.
+- **Connector changes belong upstream.** HTTP sources use `github.com/Horizon-Labs-hlabs/netventory/connector`; change
+  the connector in the Netventory repository and bump the module here.
 - **Be gentle on networks.** Keep rate limits and timeouts; new probes need a sensible default and an option to turn
   them down.
 - **Tests:** add or update tests for logic you change; SNMP profiles are tested against the mock agent in `internal/collector/snmp`.

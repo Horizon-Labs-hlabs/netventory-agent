@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- CONTRIBUTING: project layout includes the HTTP source collector and `NV_HTTP_ALLOW`.
+
 ## [0.2.0] – 2026-12-05
 
 ### Added
