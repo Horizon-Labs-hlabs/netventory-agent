@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to netventory-agent are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). The agent talks to Netventory ≥ 0.6.0.
+
+## [Unreleased]
+
+### Added
+- HTTP sources: the agent fetches Proxmox VE, vCenter, Checkmk, Wazuh, Rancher (incl. Velero) and Pi-hole sources
+  assigned to it in Netventory, with the same connector code as the server (module
+  `github.com/Horizon-Labs-hlabs/netventory/connector`). Inventory uploads carry DNS records and vulnerabilities.
+  Registers with the capabilities `netscan`, `snmp` and `http`; needs Netventory ≥ 0.8.0 for HTTP sources.
+- `NV_HTTP_ALLOW` (optional): limits which systems HTTP sources may contact (host names, `*.domain`, IPs, CIDRs),
+  checked when a source is loaded and on every connection after the agent's own DNS resolution.
+- Community files: changelog, contributing guide, code of conduct, issue and pull request templates.
+
+### Changed
+- README is English-only, like the main repository.
+- README points to netventory-vulnscan for vulnerability scans.
+
+## [0.1.0] – 2026-12-04
+
+### Added
+- First release. Registers with Netventory using `NV_URL` and `NV_TOKEN`, polls for configuration and jobs
+  (honours the server's `poll_interval`) and pushes results over HTTPS (`/api/agent/v1`).
+- Network scan collector (`agent_netscan`): ICMP echo (raw or unprivileged ping socket, TCP fallback), TCP-connect
+  port scan, MAC from the neighbour table, reverse DNS, vendor from the embedded IEEE OUI list, TTL-based OS hint,
+  type heuristics. Targets up to /16, configurable rate, concurrency and timeout.
+- SNMP collector (`agent_snmp`): v2c and v3, profiles `auto`, `switch`, `firewall`, `synology`, `qnap`, `custom`;
+  ENTITY-MIB serials, LLDP neighbours as relations, VLANs/ports, firewall vendor/version, NAS disk/RAID/volume health,
+  custom OIDs. Broadcast and anycast entries of the `ipAddressTable` are ignored.
+- Server-specific error handling: retries on `409 running`, stops on `409 source_disabled`, clear log for
+  `403 agent_disabled`. Lists accept comma, semicolon, whitespace or newline separators.
+- Hardened multi-arch image (`linux/amd64`, `linux/arm64`): distroless, non-root, read-only, all capabilities
+  dropped (optional `NET_RAW`), signed with cosign, SBOM and provenance.
+
+[Unreleased]: https://github.com/Horizon-Labs-hlabs/netventory-agent/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Horizon-Labs-hlabs/netventory-agent/releases/tag/v0.1.0
