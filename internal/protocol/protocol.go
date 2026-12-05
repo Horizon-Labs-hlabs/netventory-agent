@@ -1,6 +1,5 @@
 // Package protocol defines the wire format between the agent and netventory
-// (/api/agent/v1). Record, Interface, RelationRef, Status and TestResult are
-// JSON-identical to netventory's internal/connector types.
+// (/api/agent/v1).
 package protocol
 
 import (
@@ -8,6 +7,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/Horizon-Labs-hlabs/netventory/connector"
 )
 
 // Version is the agent protocol version sent on register.
@@ -22,40 +23,24 @@ const (
 	KindSNMP    = "agent_snmp"
 )
 
-// Record is one system as seen by one source, normalised.
-type Record struct {
-	ExternalID  string            `json:"external_id"`
-	Type        string            `json:"type"`
-	Name        string            `json:"name"`
-	Hostname    string            `json:"hostname,omitempty"`
-	FQDN        string            `json:"fqdn,omitempty"`
-	Vendor      string            `json:"vendor,omitempty"`
-	Model       string            `json:"model,omitempty"`
-	Serial      string            `json:"serial,omitempty"`
-	BIOSUUID    string            `json:"bios_uuid,omitempty"`
-	OS          string            `json:"os,omitempty"`
-	OSVersion   string            `json:"os_version,omitempty"`
-	Interfaces  []Interface       `json:"interfaces,omitempty"`
-	IPs         []string          `json:"ips,omitempty"`
-	Relations   []RelationRef     `json:"relations,omitempty"`
-	Attributes  map[string]string `json:"attributes,omitempty"`
-	Labels      []string          `json:"labels,omitempty"`
-	URL         string            `json:"url,omitempty"`
-	Environment string            `json:"environment,omitempty"`
-	AppURL      string            `json:"app_url,omitempty"`
-}
+// HTTPKinds are the HTTP sources the agent can fetch instead of the server
+// (capability "http"); they run the connectors of the shared module.
+var HTTPKinds = []string{"proxmox", "vcenter", "checkmk", "wazuh", "rancher", "pihole"}
 
-type Interface struct {
-	Name string   `json:"name"`
-	MAC  string   `json:"mac,omitempty"`
-	IPs  []string `json:"ips,omitempty"`
-}
+// Capabilities this agent announces on register.
+var Capabilities = []string{"netscan", "snmp", "http"}
 
-// RelationRef points at another record of the same source.
-type RelationRef struct {
-	Type             string `json:"type"`
-	TargetExternalID string `json:"target"`
-}
+// The record, status and test types are the ones of the shared connector
+// module, so agent and server always agree on the wire format.
+type (
+	Record      = connector.Record
+	Interface   = connector.Interface
+	RelationRef = connector.RelationRef
+	Status      = connector.Status
+	TestResult  = connector.TestResult
+	DNSRecord   = connector.DNSRecord
+	Vuln        = connector.Vuln
+)
 
 // Status states.
 const (
@@ -66,20 +51,6 @@ const (
 	StateOff     = "off"
 )
 
-// Status is the current health of one record.
-type Status struct {
-	ExternalID string         `json:"external_id"`
-	State      string         `json:"state"`
-	Summary    string         `json:"summary"`
-	Details    map[string]any `json:"details,omitempty"`
-}
-
-type TestResult struct {
-	Version  string   `json:"version"`
-	Message  string   `json:"message"`
-	Warnings []string `json:"warnings"`
-}
-
 // RegisterRequest is POST /register.
 type RegisterRequest struct {
 	Name     string   `json:"name"`
@@ -89,6 +60,8 @@ type RegisterRequest struct {
 	OS       string   `json:"os"`
 	IPs      []string `json:"ips"`
 	Protocol int      `json:"protocol"`
+	// Missing means ["netscan","snmp"] (agents before 0.2.0).
+	Capabilities []string `json:"capabilities,omitempty"`
 }
 
 type RegisterResponse struct {
@@ -127,6 +100,10 @@ type Source struct {
 	Options           map[string]string `json:"options"`
 	Secret            map[string]string `json:"secret"`
 	Targets           []string          `json:"targets"`
+	// HTTP sources only.
+	BaseURL   string `json:"base_url"`
+	VerifyTLS bool   `json:"verify_tls"`
+	CAPEM     string `json:"ca_pem"`
 }
 
 // ConfigResponse is GET /config.
@@ -149,6 +126,11 @@ type ResultUpload struct {
 	Records    []Record  `json:"records,omitempty"`
 	Statuses   []Status  `json:"statuses,omitempty"`
 	Error      string    `json:"error"`
+	// HTTP sources, with an inventory: nil means the source does not
+	// provide them (the server keeps what it has).
+	DNS        *[]DNSRecord `json:"-"`
+	Vulns      *[]Vuln      `json:"-"`
+	VulnsError string       `json:"-"`
 }
 
 // MarshalJSON always sends the list that belongs to the type, even when it
@@ -172,12 +154,15 @@ func (r ResultUpload) MarshalJSON() ([]byte, error) {
 		recs = []Record{}
 	}
 	return json.Marshal(struct {
-		Type       string    `json:"type"`
-		StartedAt  time.Time `json:"started_at"`
-		FinishedAt time.Time `json:"finished_at"`
-		Records    []Record  `json:"records"`
-		Error      string    `json:"error"`
-	}{r.Type, r.StartedAt, r.FinishedAt, recs, r.Error})
+		Type       string       `json:"type"`
+		StartedAt  time.Time    `json:"started_at"`
+		FinishedAt time.Time    `json:"finished_at"`
+		Records    []Record     `json:"records"`
+		Error      string       `json:"error"`
+		DNS        *[]DNSRecord `json:"dns,omitempty"`
+		Vulns      *[]Vuln      `json:"vulns,omitempty"`
+		VulnsError string       `json:"vulns_error,omitempty"`
+	}{r.Type, r.StartedAt, r.FinishedAt, recs, r.Error, r.DNS, r.Vulns, r.VulnsError})
 }
 
 // JobResult is POST /jobs/{id}/result.

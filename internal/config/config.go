@@ -10,6 +10,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/httpallow"
 )
 
 // TokenPrefix is the prefix of every agent token.
@@ -24,11 +26,14 @@ type Config struct {
 	Name        string
 	// HealthFile is where the run loop records its last successful poll.
 	HealthFile string
+	// HTTPAllow (NV_HTTP_ALLOW) limits the systems HTTP sources may contact;
+	// nil means no limit.
+	HTTPAllow *httpallow.Allow
 }
 
 // String never includes the token.
 func (c Config) String() string {
-	return fmt.Sprintf("url=%s name=%s ca_file=%q insecure_tls=%t log_level=%s", c.URL, c.Name, c.CAFile, c.InsecureTLS, c.LogLevel)
+	return fmt.Sprintf("url=%s name=%s ca_file=%q insecure_tls=%t log_level=%s http_allow=%s", c.URL, c.Name, c.CAFile, c.InsecureTLS, c.LogLevel, c.HTTPAllow)
 }
 
 // DefaultHealthFile is used when NV_HEALTH_FILE is not set.
@@ -94,6 +99,11 @@ func Load(getenv func(string) string) (Config, error) {
 	if c.HealthFile == "" {
 		c.HealthFile = DefaultHealthFile
 	}
+	allow, err := httpallow.Parse(getenv("NV_HTTP_ALLOW"))
+	if err != nil {
+		return c, fmt.Errorf("NV_HTTP_ALLOW: %w", err)
+	}
+	c.HTTPAllow = allow
 	return c, nil
 }
 

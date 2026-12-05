@@ -16,11 +16,17 @@ confirmed critical vulnerability in the agent or one of its dependencies.
 ## Design
 
 - Pull only: the agent opens outbound HTTPS connections to netventory; it listens on no port.
-- Minimal dependencies: Go standard library, `golang.org/x/net`, `golang.org/x/sys` and
-  `github.com/gosnmp/gosnmp` (≥ v1.47.0, fixes GHSA-w96x-5v55-24xx). No nmap, no Python/Node runtime.
+- Minimal dependencies: Go standard library, `golang.org/x/net`, `golang.org/x/sys`,
+  `github.com/gosnmp/gosnmp` (≥ v1.47.0, fixes GHSA-w96x-5v55-24xx) and Netventory's own connector module
+  (`github.com/Horizon-Labs-hlabs/netventory/connector`, standard library only). No nmap, no Python/Node runtime.
 - TLS 1.2+, optional private CA (`NV_CA_FILE`), redirects are never followed (the token cannot leak to
   another host). Disabling verification (`NV_INSECURE_TLS`) is logged as a warning on every start.
-- The agent token and SNMP credentials are kept in memory only and never logged.
+- The agent token, SNMP credentials and the credentials of HTTP sources are kept in memory only and never
+  logged.
+- HTTP sources: Netventory hands the agent the credentials of the sources assigned to it. The optional
+  `NV_HTTP_ALLOW` (host names, `*.domain`, IPs, CIDRs) limits which systems the agent contacts for them,
+  enforced when a source is loaded and on every connection after the agent's own DNS resolution; the server
+  cannot widen it. Connectors never follow redirects.
 - Only targets configured in netventory are scanned (max. /16 per netscan target); collectors only read
   (SNMP GET/GETNEXT/GETBULK, TCP connect, ICMP echo).
 - Container: distroless static (no shell, no package manager), non-root (65532), read-only root file
