@@ -1,5 +1,5 @@
-github.com/Horizon-Labs-hlabs/netventory/connector v0.0.0-20261205003615-f949dfb62f19 h1:HQsQYRn4yE6zsdTBKB66+NoEkGgiLL552jcVMepkpPc=
-github.com/Horizon-Labs-hlabs/netventory/connector v0.0.0-20261205003615-f949dfb62f19/go.mod h1:sed48YN1ePMW3A0Ifpd/J58n1qvuPO70svlQc/K3TOo=
+github.com/Horizon-Labs-hlabs/netventory/connector v0.1.0 h1:gTX8bEFJ5aYyTyoO96tYmUDGUoq1DKC7YxmMjlY4mW0=
+github.com/Horizon-Labs-hlabs/netventory/connector v0.1.0/go.mod h1:sed48YN1ePMW3A0Ifpd/J58n1qvuPO70svlQc/K3TOo=
 github.com/gosnmp/gosnmp v1.47.0 h1:nQ0H9erruu03QP0lviAJ6vB6iiIGE0R5u73MKFr6QPs=
 github.com/gosnmp/gosnmp v1.47.0/go.mod h1:LWPVcDKeRsiioQGeITGTQha4mdlx9lgmRmXz6zGINQ4=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
