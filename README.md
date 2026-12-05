@@ -8,6 +8,9 @@ scan targets, credentials and intervals are configured centrally in Netventory a
 Multi-arch image (`linux/amd64`, `linux/arm64` – including Raspberry Pi 4/5 with a 64-bit OS):
 `ghcr.io/horizon-labs-hlabs/netventory-agent`
 
+Vulnerability scans over the network are not part of this agent: they run in the separate, more tightly locked-down
+[netventory-vulnscan](https://github.com/Horizon-Labs-hlabs/netventory-vulnscan).
+
 ## Quick start
 
 1. In Netventory, create an agent under **Data sources → Agents** and copy its token (`nva_…`).

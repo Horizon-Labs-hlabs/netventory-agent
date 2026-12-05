@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - README is English-only, like the main repository.
+- README points to netventory-vulnscan for vulnerability scans.
 
 ## [0.1.0] – 2026-12-04
 
