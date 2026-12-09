@@ -26,7 +26,12 @@ confirmed critical vulnerability in the agent or one of its dependencies.
 - HTTP sources: Netventory hands the agent the credentials of the sources assigned to it. The optional
   `NV_HTTP_ALLOW` (host names, `*.domain`, IPs, CIDRs) limits which systems the agent contacts for them,
   enforced when a source is loaded and on every connection after the agent's own DNS resolution; the server
-  cannot widen it. Connectors never follow redirects.
+  cannot widen it. Connectors never follow redirects. Refusals do not tell the server what a name resolved
+  to. Unset, it is reported as a warning on every start.
+- Network scans and SNMP: the optional `NV_NET_ALLOW` (IPs, CIDRs) limits which networks the server can make
+  the agent scan or query. Scan targets outside are skipped; SNMP host names are resolved by the agent and the
+  session goes to an address inside the list. Unset, it is reported as a warning on every start. Set both
+  lists: without them a compromised server decides alone what the agent reaches.
 - Only targets configured in netventory are scanned (max. /16 per netscan target); collectors only read
   (SNMP GET/GETNEXT/GETBULK, TCP connect, ICMP echo).
 - Container: distroless static (no shell, no package manager), non-root (65532), read-only root file

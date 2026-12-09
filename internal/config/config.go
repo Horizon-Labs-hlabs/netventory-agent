@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/httpallow"
+	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/netallow"
 )
 
 // TokenPrefix is the prefix of every agent token.
@@ -29,11 +30,14 @@ type Config struct {
 	// HTTPAllow (NV_HTTP_ALLOW) limits the systems HTTP sources may contact;
 	// nil means no limit.
 	HTTPAllow *httpallow.Allow
+	// NetAllow (NV_NET_ALLOW) limits the networks netscan and SNMP sources
+	// may reach; nil means no limit.
+	NetAllow *netallow.Allow
 }
 
 // String never includes the token.
 func (c Config) String() string {
-	return fmt.Sprintf("url=%s name=%s ca_file=%q insecure_tls=%t log_level=%s http_allow=%s", c.URL, c.Name, c.CAFile, c.InsecureTLS, c.LogLevel, c.HTTPAllow)
+	return fmt.Sprintf("url=%s name=%s ca_file=%q insecure_tls=%t log_level=%s http_allow=%s net_allow=%s", c.URL, c.Name, c.CAFile, c.InsecureTLS, c.LogLevel, c.HTTPAllow, c.NetAllow)
 }
 
 // DefaultHealthFile is used when NV_HEALTH_FILE is not set.
@@ -104,6 +108,11 @@ func Load(getenv func(string) string) (Config, error) {
 		return c, fmt.Errorf("NV_HTTP_ALLOW: %w", err)
 	}
 	c.HTTPAllow = allow
+	netAllow, err := netallow.Parse(getenv("NV_NET_ALLOW"))
+	if err != nil {
+		return c, fmt.Errorf("NV_NET_ALLOW: %w", err)
+	}
+	c.NetAllow = netAllow
 	return c, nil
 }
 
@@ -115,6 +124,15 @@ func (c Config) Warnings() []string {
 	}
 	if c.InsecureTLS {
 		w = append(w, "NV_INSECURE_TLS is set: the server certificate is NOT verified; use NV_CA_FILE instead")
+	}
+	// Without the local lists the server alone decides what the agent
+	// reaches: a compromised server could use it against any system in this
+	// network. Set them to the networks and systems you mean to collect.
+	if c.HTTPAllow == nil {
+		w = append(w, "NV_HTTP_ALLOW is not set: HTTP sources may contact any system this agent can reach; set it to the systems you collect from")
+	}
+	if c.NetAllow == nil {
+		w = append(w, "NV_NET_ALLOW is not set: network scans and SNMP may target any network this agent can reach; set it to the networks you scan")
 	}
 	return w
 }

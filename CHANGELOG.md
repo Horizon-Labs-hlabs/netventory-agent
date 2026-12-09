@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- `NV_NET_ALLOW` (IPs, CIDRs): a local limit for network scans and SNMP that the server cannot widen, like
+  `NV_HTTP_ALLOW` for HTTP sources. Scan targets outside are skipped; SNMP host names are resolved by the agent
+  and queried at an address inside the list.
+
+### Security
+- The agent warns on every start when `NV_HTTP_ALLOW` or `NV_NET_ALLOW` is not set: without them a
+  compromised server decides alone which systems and networks the agent reaches.
+- A refused HTTP connection no longer tells the server what the host name resolved to; the agent could be used
+  as a DNS oracle for the internal network.
+- `NV_HTTP_ALLOW` refuses `0.0.0.0/0` and `::/0`, which looked like a limit and were none.
+
 ### Changed
 - CONTRIBUTING: project layout includes the HTTP source collector and `NV_HTTP_ALLOW`.
 

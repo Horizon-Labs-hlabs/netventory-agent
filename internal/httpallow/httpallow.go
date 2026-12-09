@@ -51,6 +51,9 @@ func Parse(s string) (*Allow, error) {
 			if err != nil {
 				return nil, fmt.Errorf("%q: invalid CIDR", f)
 			}
+			if p.Bits() == 0 {
+				return nil, fmt.Errorf("%q allows everything; leave NV_HTTP_ALLOW empty instead", f)
+			}
 			a.prefixes = append(a.prefixes, p.Masked())
 		case strings.HasPrefix(f, "*."):
 			d := f[1:]
@@ -181,7 +184,9 @@ func (a *Allow) DialContext(ctx context.Context, network, addr string) (net.Conn
 	if err != nil {
 		return nil, err
 	}
-	lastErr := fmt.Errorf("%s resolves to %v, %w", host, ips, ErrDenied)
+	// The error goes back to the server: it must not reveal what internal
+	// names resolve to, or the agent becomes a DNS oracle for the server.
+	lastErr := fmt.Errorf("%s does not resolve into NV_HTTP_ALLOW: %w", host, ErrDenied)
 	for _, ip := range ips {
 		if !a.addrAllowed(ip) {
 			continue

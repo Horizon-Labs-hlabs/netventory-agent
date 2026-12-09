@@ -81,6 +81,8 @@ func TestDialContext(t *testing.T) {
 	}
 	if _, err := out.DialContext(ctx, "tcp", "localhost:"+port); !errors.Is(err, ErrDenied) {
 		t.Fatalf("name resolving outside allowed: %v", err)
+	} else if strings.Contains(err.Error(), "127.0.0.1") || strings.Contains(err.Error(), "::1") {
+		t.Fatalf("error reveals the resolved address (DNS oracle for the server): %v", err)
 	}
 	named, _ := Parse("localhost")
 	if c, err = named.DialContext(ctx, "tcp", "localhost:"+port); err != nil {

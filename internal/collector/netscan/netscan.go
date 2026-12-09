@@ -20,6 +20,7 @@ import (
 
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/collector"
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/collector/netscan/oui"
+	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/netallow"
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/protocol"
 )
 
@@ -45,10 +46,18 @@ type Scanner struct {
 
 // New validates the source options and builds a scanner.
 func New(src protocol.Source, log *slog.Logger) (collector.Collector, error) {
-	return newScanner(src, log)
+	return newScanner(src, log, nil)
 }
 
-func newScanner(src protocol.Source, log *slog.Logger) (*Scanner, error) {
+// Factory returns a constructor that only scans addresses inside allow
+// (NV_NET_ALLOW; nil means no limit).
+func Factory(allow *netallow.Allow) collector.Factory {
+	return func(src protocol.Source, log *slog.Logger) (collector.Collector, error) {
+		return newScanner(src, log, allow)
+	}
+}
+
+func newScanner(src protocol.Source, log *slog.Logger, allow *netallow.Allow) (*Scanner, error) {
 	opts := src.Options
 	if opts == nil {
 		opts = map[string]string{}
@@ -56,6 +65,13 @@ func newScanner(src protocol.Source, log *slog.Logger) (*Scanner, error) {
 	addrs, err := expandTargets(src.Targets, opts["exclude"])
 	if err != nil {
 		return nil, err
+	}
+	addrs, dropped := allow.Filter(addrs)
+	if len(addrs) == 0 {
+		return nil, fmt.Errorf("all targets are %w", netallow.ErrDenied)
+	}
+	if dropped > 0 {
+		log.Warn("targets outside NV_NET_ALLOW are skipped", "skipped", dropped, "scanned", len(addrs))
 	}
 	ports, err := parsePorts(opts["ports"])
 	if err != nil {
