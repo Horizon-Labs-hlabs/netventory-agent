@@ -34,6 +34,7 @@ docker buildx build --platform linux/amd64,linux/arm64 .
 | `internal/collector/snmp` | SNMP v2c/v3 and device profiles |
 | `internal/collector/httpsrc` | HTTP sources (Proxmox, vCenter, Checkmk, Wazuh, Rancher, Pi-hole) via the shared `connector` module |
 | `internal/httpallow` | the local limit `NV_HTTP_ALLOW` for HTTP sources |
+| `internal/netallow` | the local limit `NV_NET_ALLOW` for network scans and SNMP |
 | `internal/config`, `internal/health` | environment parsing, healthcheck |
 | `tools/ouigen` | generator for the embedded IEEE OUI table |
 

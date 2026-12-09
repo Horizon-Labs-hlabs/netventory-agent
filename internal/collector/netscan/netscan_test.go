@@ -140,7 +140,7 @@ func TestScanLoopback(t *testing.T) {
 	port := ln.Addr().(*net.TCPAddr).Port
 	src := protocol.Source{ID: "s", Kind: protocol.KindNetscan, Targets: []string{"127.0.0.1/32"},
 		Options: map[string]string{"ports": strconv.Itoa(port), "rate": "1000", "timeout": "500"}}
-	s, err := newScanner(src, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	s, err := newScanner(src, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

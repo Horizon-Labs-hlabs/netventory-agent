@@ -82,7 +82,7 @@ func run() int {
 	}
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 	log.Info("starting netventory-agent", "version", version, "go", runtime.Version(), "arch", runtime.GOARCH, "url", cfg.URL.String(), "name", cfg.Name,
-		"http_allow", cfg.HTTPAllow.String())
+		"http_allow", cfg.HTTPAllow.String(), "net_allow", cfg.NetAllow.String())
 	for _, w := range cfg.Warnings() {
 		log.Warn(w)
 	}
@@ -103,8 +103,8 @@ func run() int {
 		Capabilities: protocol.Capabilities,
 	}
 	factories := map[string]collector.Factory{
-		protocol.KindNetscan: netscan.New,
-		protocol.KindSNMP:    snmp.New,
+		protocol.KindNetscan: netscan.Factory(cfg.NetAllow),
+		protocol.KindSNMP:    snmp.Factory(cfg.NetAllow),
 	}
 	httpSources := httpsrc.Factory(cfg.HTTPAllow)
 	for _, k := range protocol.HTTPKinds {

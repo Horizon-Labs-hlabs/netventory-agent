@@ -18,6 +18,7 @@ import (
 	"github.com/gosnmp/gosnmp"
 
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/collector"
+	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/netallow"
 	"github.com/Horizon-Labs-hlabs/netventory-agent/internal/protocol"
 )
 
@@ -62,6 +63,41 @@ type Collector struct {
 // New validates the options and secrets of an agent_snmp source.
 func New(src protocol.Source, log *slog.Logger) (collector.Collector, error) {
 	return newCollector(src, log)
+}
+
+// Factory returns a constructor that only queries hosts inside allow
+// (NV_NET_ALLOW; nil means no limit). Host names are resolved by the agent
+// and the session goes to the checked address.
+func Factory(allow *netallow.Allow) collector.Factory {
+	return func(src protocol.Source, log *slog.Logger) (collector.Collector, error) {
+		c, err := newCollector(src, log)
+		if err != nil || allow == nil {
+			return c, err
+		}
+		kept := c.hosts[:0:0]
+		for _, h := range c.hosts {
+			if ip, err := netip.ParseAddr(h); err == nil && !allow.Contains(ip) {
+				continue
+			}
+			kept = append(kept, h)
+		}
+		if len(kept) == 0 {
+			return nil, fmt.Errorf("all hosts are %w", netallow.ErrDenied)
+		}
+		if n := len(c.hosts) - len(kept); n > 0 {
+			log.Warn("hosts outside NV_NET_ALLOW are skipped", "skipped", n, "queried", len(kept))
+		}
+		c.hosts = kept
+		dial := c.dial
+		c.dial = func(ctx context.Context, host string) (session, error) {
+			addr, err := allow.Resolve(ctx, host)
+			if err != nil {
+				return nil, err
+			}
+			return dial(ctx, addr)
+		}
+		return c, nil
+	}
 }
 
 var hostnameRE = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,62})(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}))*\.?$`)

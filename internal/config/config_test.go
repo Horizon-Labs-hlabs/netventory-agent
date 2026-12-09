@@ -11,11 +11,12 @@ func env(m map[string]string) func(string) string { return func(k string) string
 const tok = "nva_0123456789abcdef0123"
 
 func TestLoad(t *testing.T) {
-	c, err := Load(env(map[string]string{"NV_URL": "https://nv.example.com/", "NV_TOKEN": tok, "NV_LOG_LEVEL": "debug", "NV_NAME": "pi"}))
+	c, err := Load(env(map[string]string{"NV_URL": "https://nv.example.com/", "NV_TOKEN": tok, "NV_LOG_LEVEL": "debug", "NV_NAME": "pi",
+		"NV_HTTP_ALLOW": "*.lab.lan", "NV_NET_ALLOW": "10.0.0.0/16"}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.URL.String() != "https://nv.example.com" || c.Name != "pi" || c.LogLevel != slog.LevelDebug || c.HealthFile != DefaultHealthFile {
+	if c.URL.String() != "https://nv.example.com" || c.Name != "pi" || c.LogLevel != slog.LevelDebug || c.HealthFile != DefaultHealthFile || c.NetAllow == nil {
 		t.Fatalf("unexpected %+v", c)
 	}
 	if len(c.Warnings()) != 0 {
@@ -37,6 +38,9 @@ func TestLoadErrors(t *testing.T) {
 		{"NV_URL": "https://x", "NV_TOKEN": "nva_0123456789abcdef 0123"},
 		{"NV_URL": "https://x", "NV_TOKEN": tok, "NV_INSECURE_TLS": "maybe"},
 		{"NV_URL": "https://x", "NV_TOKEN": tok, "NV_LOG_LEVEL": "loud"},
+		{"NV_URL": "https://x", "NV_TOKEN": tok, "NV_NET_ALLOW": "0.0.0.0/0"},
+		{"NV_URL": "https://x", "NV_TOKEN": tok, "NV_NET_ALLOW": "switch.lan"},
+		{"NV_URL": "https://x", "NV_TOKEN": tok, "NV_HTTP_ALLOW": "::/0"},
 	}
 	for i, m := range cases {
 		if _, err := Load(env(m)); err == nil {
@@ -50,7 +54,8 @@ func TestWarnings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Warnings()) != 2 {
+	// plain http, insecure TLS, no NV_HTTP_ALLOW, no NV_NET_ALLOW
+	if len(c.Warnings()) != 4 {
 		t.Fatal(c.Warnings())
 	}
 }

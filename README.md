@@ -42,7 +42,8 @@ Or use Compose: [`docker-compose.example.yml`](docker-compose.example.yml).
 | `NV_INSECURE_TLS` | `true` disables certificate verification (not recommended, logged as a warning) |
 | `NV_LOG_LEVEL` | `debug`, `info` (default), `warn`, `error` |
 | `NV_NAME` | display name in Netventory (default: host name) |
-| `NV_HTTP_ALLOW` | Optional. Limits which systems the agent may contact for HTTP sources: host names (`pve.lab.local`), domains (`*.lab.local`, subdomains only), IPs or CIDRs, comma-separated, at most 256 entries. Unset means no limit. |
+| `NV_HTTP_ALLOW` | Optional. Limits which systems the agent may contact for HTTP sources: host names (`pve.lab.local`), domains (`*.lab.local`, subdomains only), IPs or CIDRs, comma-separated, at most 256 entries. Unset means no limit (logged as a warning on every start). `0.0.0.0/0` and `::/0` are refused. |
+| `NV_NET_ALLOW` | Optional. Limits which networks network scans and SNMP sources may reach: IPs or CIDRs, comma-separated, at most 256 entries. Addresses outside are skipped; SNMP host names must resolve into it. Unset means no limit (logged as a warning on every start). |
 
 ## Capabilities and networking
 
@@ -84,7 +85,7 @@ the agent the credentials of these sources; the agent keeps them in memory only 
 agent and those credentials at other systems in the network. A base URL outside it is refused when the source
 is loaded; host names not allowed by name must resolve to an IP inside one of the CIDRs on every connection
 (the agent resolves them itself and connects only to the checked IP). Redirects are never followed. A refused
-test or sync shows `outside NV_HTTP_ALLOW` in Netventory.
+test or sync shows `outside NV_HTTP_ALLOW` in Netventory; the message does not reveal what a name resolved to.
 
 ```bash
 -e NV_HTTP_ALLOW='pve.lab.local,*.mgmt.lab.local,10.20.0.0/24'

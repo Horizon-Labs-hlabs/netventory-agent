@@ -20,6 +20,8 @@ services:
       # Limit which systems HTTP sources (Proxmox, vCenter, Checkmk, Wazuh,
       # Rancher, Pi-hole) may contact: host names, *.domain, IPs, CIDRs.
       # NV_HTTP_ALLOW: pve.lab.local,*.mgmt.lab.local,10.20.0.0/24
+      # Limit which networks network scans and SNMP may reach: IPs, CIDRs.
+      # NV_NET_ALLOW: 10.20.0.0/16,192.168.10.0/24
     # volumes:
     #   - ./ca.pem:/certs/ca.pem:ro
     read_only: true
