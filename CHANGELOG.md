@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.0] – 2026-12-09
+
 ### Added
 - `NV_NET_ALLOW` (IPs, CIDRs): a local limit for network scans and SNMP that the server cannot widen, like
   `NV_HTTP_ALLOW` for HTTP sources. Scan targets outside are skipped; SNMP host names are resolved by the agent
@@ -17,6 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A refused HTTP connection no longer tells the server what the host name resolved to; the agent could be used
   as a DNS oracle for the internal network.
 - `NV_HTTP_ALLOW` refuses `0.0.0.0/0` and `::/0`, which looked like a limit and were none.
+- Connector module 0.1.1: transport errors no longer contain the URL query. Pi-hole v5 takes the API token as a
+  query parameter, so a timeout or connection error put the token into the agent log and the job error.
 
 ### Changed
 - CONTRIBUTING: project layout includes the HTTP source collector and `NV_HTTP_ALLOW`.
@@ -53,6 +57,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Hardened multi-arch image (`linux/amd64`, `linux/arm64`): distroless, non-root, read-only, all capabilities
   dropped (optional `NET_RAW`), signed with cosign, SBOM and provenance.
 
-[Unreleased]: https://github.com/Horizon-Labs-hlabs/netventory-agent/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Horizon-Labs-hlabs/netventory-agent/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Horizon-Labs-hlabs/netventory-agent/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Horizon-Labs-hlabs/netventory-agent/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Horizon-Labs-hlabs/netventory-agent/releases/tag/v0.1.0
