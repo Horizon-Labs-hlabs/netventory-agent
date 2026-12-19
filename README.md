@@ -1,9 +1,29 @@
-# netventory-agent
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo.svg" alt="Netventory" width="320">
+  </picture>
+</p>
+
+<h1 align="center">netventory-agent</h1>
+
+<p align="center"><b>Brings networks into Netventory that the server cannot reach.</b></p>
+
+<p align="center">
+  <a href="https://github.com/Horizon-Labs-hlabs/netventory-agent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Horizon-Labs-hlabs/netventory-agent/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/Horizon-Labs-hlabs/netventory-agent/releases"><img alt="Latest version" src="https://img.shields.io/github/v/tag/Horizon-Labs-hlabs/netventory-agent?sort=semver&label=version"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+  <a href="https://github.com/Horizon-Labs-hlabs/netventory-agent/pkgs/container/netventory-agent"><img alt="Container image on ghcr.io" src="https://img.shields.io/badge/image-ghcr.io-2496ED?logo=docker&logoColor=white"></a>
+  <img alt="Platforms: amd64 and arm64" src="https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-555">
+</p>
+
+<p align="center"><a href="https://hlabs.biz/netventory.html">Website</a> · <a href="https://github.com/Horizon-Labs-hlabs/netventory">Netventory</a> · <a href="https://github.com/Horizon-Labs-hlabs/netventory/blob/main/docs/agents.md">Agent documentation</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 Data collection agent for [Netventory](https://github.com/Horizon-Labs-hlabs/netventory): it runs inside
 networks that Netventory cannot reach directly, discovers hosts, polls devices over SNMP, fetches the HTTP
-sources (Proxmox, vCenter, Checkmk, Wazuh, Rancher, Pi-hole) and pushes the results to Netventory over HTTPS. The agent only needs **`NV_URL`** and **`NV_TOKEN`** – data sources,
-scan targets, credentials and intervals are configured centrally in Netventory and fetched by the agent.
+sources (Proxmox, vCenter, Checkmk, Wazuh, Rancher, Pi-hole) and pushes the results to Netventory over HTTPS.
+The agent only needs **`NV_URL`** and **`NV_TOKEN`** – data sources, scan targets, credentials and intervals are
+configured centrally in Netventory and fetched by the agent.
 
 Multi-arch image (`linux/amd64`, `linux/arm64` – including Raspberry Pi 4/5 with a 64-bit OS):
 `ghcr.io/horizon-labs-hlabs/netventory-agent`
@@ -108,4 +128,5 @@ see [`internal/protocol`](internal/protocol/protocol.go).
 
 ## License
 
-[AGPL-3.0](LICENSE) – same as Netventory. Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md); security issues please report privately, see [SECURITY.md](SECURITY.md).
+[AGPL-3.0](LICENSE) – same as Netventory. Made by [Horizon Labs](https://hlabs.biz). Contributions are welcome, see
+[CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues privately, see [SECURITY.md](SECURITY.md).
