@@ -19,7 +19,8 @@
 
 <p align="center"><a href="https://hlabs.biz/netventory.html">Website</a> · <a href="https://github.com/Horizon-Labs-hlabs/netventory">Netventory</a> · <a href="https://github.com/Horizon-Labs-hlabs/netventory/blob/main/docs/agents.md">Agent documentation</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
-Data collection agent for [Netventory](https://github.com/Horizon-Labs-hlabs/netventory): it runs inside
+Data collection agent for [Netventory](https://github.com/Horizon-Labs-hlabs/netventory), the self-hosted security
+observability tool. It runs inside
 networks that Netventory cannot reach directly, discovers hosts, polls devices over SNMP, fetches the HTTP
 sources (Proxmox, vCenter, Checkmk, Wazuh, Rancher, Pi-hole) and pushes the results to Netventory over HTTPS.
 The agent only needs **`NV_URL`** and **`NV_TOKEN`** – data sources, scan targets, credentials and intervals are
