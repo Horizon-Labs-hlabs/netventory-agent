@@ -7,6 +7,6 @@ toolchain go1.27.5
 require (
 	github.com/Horizon-Labs-hlabs/netventory/connector v0.1.1
 	github.com/gosnmp/gosnmp v1.47.0
-	golang.org/x/net v0.64.0
-	golang.org/x/sys v0.50.0
+	golang.org/x/net v0.65.0
+	golang.org/x/sys v0.51.0
 )
