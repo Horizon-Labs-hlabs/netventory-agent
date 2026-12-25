@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- Updated `golang.org/x/net` 0.65.0, `golang.org/x/sys` 0.51.0 and the CI tools. None of them fixes a vulnerability
+  known in 0.3.1.
+
 ## [0.3.1] – 2026-12-13
 
 ### Security
